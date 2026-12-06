@@ -202,6 +202,7 @@ button { font: inherit; cursor: pointer; }
     <div class="erledigt-knoepfe">
       <a href="#busfahrplan" class="knopf-leise">Zum Busfahrplan</a>
       <button type="button" class="knopf-leise aendern-knopf">Rückmeldung ändern</button>
+      <button type="button" class="knopf-leise" id="neue-rueckmeldung">Andere Einladung beantworten</button>
     </div>
   </section>
 
@@ -516,6 +517,11 @@ function erledigtZeigen(g) {
   document.getElementById("erledigt").hidden = false;
   document.getElementById("rueckmeldung").hidden = true;
 }
+// Gleiches Handy, andere Einladung (z. B. Eltern für sich und die Großeltern): leeres Formular
+document.getElementById("neue-rueckmeldung").addEventListener("click", () => {
+  try { localStorage.removeItem(SPEICHER_SCHLUESSEL); } catch (e) {}
+  location.reload();
+});
 document.addEventListener("click", e => {
   if (!e.target.closest(".aendern-knopf")) return;
   document.getElementById("erledigt").hidden = true;
