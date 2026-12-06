@@ -117,6 +117,7 @@ input:focus-visible, select:focus-visible, textarea:focus-visible, button:focus-
 .person { background: var(--karte); border: 1px solid var(--rahmen); padding: 20px 18px; display: grid; gap: 18px; position: relative; }
 .person-kopf { display: flex; align-items: baseline; justify-content: space-between; gap: 12px; }
 .person-kopf h3 { font-family: var(--schrift-skript); font-weight: 400; font-size: 30px; color: var(--tinte); margin: 0; line-height: 1.1; min-width: 0; overflow-wrap: anywhere; }
+.gang-hinweis { margin: -4px 0 8px; font-size: 12px; }
 .gang-titel { font-family: var(--schrift-text); font-weight: 400; font-size: 11px; text-transform: uppercase; letter-spacing: .26em; color: var(--tinte-weich); margin: 0 0 8px; }
 .schalter { display: flex; gap: 6px; flex-wrap: wrap; }
 .schalter .wahl span { padding: 8px 14px 8px 34px; font-size: 14px; }
@@ -285,10 +286,12 @@ button { font: inherit; cursor: pointer; }
     <div class="nur-zusage gaenge">
       <div class="gang">
         <p class="gang-titel">Vorspeise</p>
+        <p class="hinweis gang-hinweis">Keine Vorspeise? Auswahl einfach noch einmal antippen.</p>
         <div class="wahlen" data-gang="vorspeise"></div>
       </div>
       <div class="gang" style="margin-top:16px">
         <p class="gang-titel">Hauptgang</p>
+        <p class="hinweis gang-hinweis">Keinen Hauptgang? Auswahl einfach noch einmal antippen.</p>
         <div class="wahlen" data-gang="hauptgang"></div>
       </div>
     </div>
@@ -314,7 +317,7 @@ const EINSTELLUNGEN = {
   vorspeisen: [
     { id: "tatar", name: "Tatar vom heimischen Weiderind", text: "Kapern · gepickelte rote Zwiebeln · Senfkaviar · Trüffel-Mayonnaise" },
     { id: "ziegenkaese", name: "Gratinierter Ziegenkäse", text: "Rote-Bete-Apfelsalat · Himbeere · karamellisierte Walnuss", tag: "vegetarisch" },
-    { id: "salat", name: "Vorspeisen-Salat", text: "Beschreibung folgt" }
+    { id: "salat", name: "Sommersalat", text: "Marktsalat · Himbeer-Vinaigrette · Waldbeeren · bunte Tomaten · Feldgurke" }
   ],
   hauptgaenge: [
     { id: "rinderfilet", name: "Rinderfilet rosa gebraten", text: "Kartoffel-Trüffel-Püree · Jus · Broccoli" },
@@ -338,6 +341,17 @@ const EINSTELLUNGEN = {
 const personenEl = document.getElementById("personen");
 const vorlage = document.getElementById("person-vorlage");
 let zaehler = 0;
+
+// Gänge abwählbar: Tippen auf den schon gewählten Gang hebt die Auswahl auf.
+document.addEventListener("pointerdown", e => {
+  const l = e.target.closest(".gang .wahl"); if (!l) return;
+  const i = l.querySelector("input"); i.dataset.warGewaehlt = i.checked ? "1" : "";
+});
+document.addEventListener("click", e => {
+  const i = e.target.closest(".gang .wahl input"); if (!i) return;
+  if (i.dataset.warGewaehlt === "1") { i.checked = false; i.dispatchEvent(new Event("change", { bubbles: true })); }
+  i.dataset.warGewaehlt = "";
+});
 
 function wahlKarte(name, gericht, idPrefix) {
   const l = document.createElement("label");
@@ -447,8 +461,8 @@ function einsammeln() {
       nachname: wert("nachname"),
       art: kommt ? art : "",
       alter: kommt && art === "Kind" ? wert("alter") : "",
-      vorspeise: !kommt ? "" : kinderMenue ? "Kindermenü" : (p.querySelector('[name$="-vorspeise"]:checked')?.value || ""),
-      hauptgang: !kommt ? "" : kinderMenue ? "Kindermenü" : (p.querySelector('[name$="-hauptgang"]:checked')?.value || ""),
+      vorspeise: !kommt ? "" : kinderMenue ? "Kindermenü" : (p.querySelector('[name$="-vorspeise"]:checked')?.value || "keine"),
+      hauptgang: !kommt ? "" : kinderMenue ? "Kindermenü" : (p.querySelector('[name$="-hauptgang"]:checked')?.value || "keiner"),
       allergien: kommt ? [...chips, sonst].filter(Boolean).join(", ") : "",
       bus: kommt ? wert("bus") : ""
     };
@@ -470,8 +484,6 @@ function pruefen(d) {
   for (const [i, p] of d.personen.entries()) {
     const wer = p.vorname || `Person ${i + 1}`;
     if (!p.vorname || !p.nachname) return `Bitte Vor- und Nachnamen für Person ${i + 1} eintragen.`;
-    if (d.zusage !== "nein" && !p.vorspeise) return `Bitte eine Vorspeise für ${wer} auswählen.`;
-    if (d.zusage !== "nein" && !p.hauptgang) return `Bitte einen Hauptgang für ${wer} auswählen.`;
   }
   if (d.zusage === "teilweise" && !d.absagen.length) return "Bitte tragt ein, wer nicht kommen kann.";
   if (d.absagen.some(a => !a.vorname || !a.nachname)) return "Bitte bei der Absage Vor- und Nachnamen eintragen.";
